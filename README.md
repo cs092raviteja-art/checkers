@@ -34,12 +34,12 @@
 - Calculate capture possibilities
 - Validate landing positions
 - Remove captured coin
-- Game over detection
-- Winner declaration
-- Game restart
 
 #### Advanced
 
+- Game restart
 - Mandatory captures.
 - Multiple captures
 - Master coins / Promotion
+- Game over detection
+- Winner declaration

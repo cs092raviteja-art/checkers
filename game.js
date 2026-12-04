@@ -148,14 +148,14 @@ const spotSelectedCoin = ({ x: boardX, y: boardY, cellSize }, selectedCoin) => {
     const x = boardX + selectedCoin.column * cellSize + cellSize / 2;
     const y = boardY + selectedCoin.row * cellSize + cellSize / 2;
 
-    r.DrawCircleLines(x, y, 35, r.RED)
+    r.DrawRing({ x, y }, 30, 33, 0, 360, 100, r.WHITE)
 }
 
 const drawTurns = (cp) => {
     const text = cp.player === 1 ? 'PLAYER 1' : 'PLAYER 2'
     const color = cp.player === 1 ? r.BLUE : r.RED;
-    r.DrawText("TURN: ", 270, 50, 30, r.BLACK)
-    r.DrawText(text, 380, 50, 30, color)
+    r.DrawText("TURN: ", 240, 30, 40, r.BLACK)
+    r.DrawText(text, 380, 30, 40, color)
 }
 
 const drawPlayerNames = () => {
