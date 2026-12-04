@@ -22,14 +22,6 @@ const create = (x, y) => {
     }
 }
 
-
-const drawSelectedCoin = ({ x: boardX, y: boardY, selectedCoin, cellSize }) => {
-    const x = boardX + selectedCoin.column * cellSize + cellSize / 2;
-    const y = boardY + selectedCoin.row * cellSize + cellSize / 2;
-
-    r.DrawCircleLines(x, y, 35, r.RED)
-}
-
 const drawCoin = (row, column, { x: boardX, y: boardY, cellSize, cells }) => {
     if (cells[row][column] === 0) return;
 
@@ -65,7 +57,6 @@ const draw = (board) => {
             drawCell(row, column, cellSize, boardX, boardY);
             drawCoin(row, column, board);
 
-            if (board.selectedCoin.isSelected) drawSelectedCoin(board);
         }
 
     }
