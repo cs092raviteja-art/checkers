@@ -16,9 +16,6 @@ const create = (x, y) => {
             [0, 2, 0, 2, 0, 2, 0, 2],
             [2, 0, 2, 0, 2, 0, 2, 0],
         ],
-        selectedCoin: {
-            row: null, column: null, isSelected: false
-        }
     }
 }
 
@@ -33,16 +30,18 @@ const drawCoin = (row, column, { x: boardX, y: boardY, cellSize, cells }) => {
 }
 
 const drawCell = (row, column, cellSize, boardX, boardY) => {
+    const x = boardX + column * cellSize;
+    const y = boardY + row * cellSize;
     const color = (row + column) % 2 === 0 ? r.WHITE : r.ORANGE;
 
-    r.DrawRectangle(boardX + column * cellSize, boardY + row * cellSize, cellSize, cellSize, color);
+    r.DrawRectangle(x, y, cellSize, cellSize, color);
 }
 
 const drawBorder = (board) => {
     const x = board.x - 5;
     const y = board.y - 5;
-    const length = board.cells.length * board.cellSize + 10;
     const lineWidth = 5;
+    const length = board.cells.length * board.cellSize + 10;
 
     r.DrawRectangleLinesEx({ x, y, width: length, height: length }, lineWidth, r.BLACK);
 }

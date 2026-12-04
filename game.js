@@ -8,52 +8,49 @@ const setup = () => {
     const TITLE = "Checkers";
     const FPS = 5;
 
-    const board = b.create(100, 100)
-    const currentPlayer = {
-        player: 1,
-        destination: { row: null, column: null },
-        isMoveValid: false
+    const game = {
+        winner: null,
+        status: false,
+        board: b.create(100, 100),
+        currentPlayer: {
+            player: 1,
+            selectedCoin: {
+                row: null, column: null, isSelected: false
+            },
+            destination: { row: null, column: null },
+            didCapture: false,
+        }
     }
 
     r.SetTraceLogLevel(r.LOG_NONE);
     r.InitWindow(WIDTH, HEIGHT, TITLE);
     r.SetTargetFPS(FPS);
 
-    return { WIDTH, HEIGHT, TITLE, FPS, board, currentPlayer };
+    return { WIDTH, HEIGHT, TITLE, FPS, game };
 }
 
-const isdestinationValid = (cells, selCoin, cp) => {
+const isdestinationValid = (cells, cp) => {
+    const { destination: d } = cp
+    const { row: sRow, column: sCol } = cp.selectedCoin;
+    const isCellEmpty = cells[d.row][d.column] === 0;
+
     if (cp.player === 1) {
-        if (cp.destination.row === selCoin.row + 1) {
-            if (cp.destination.column === selCoin.column - 1 || cp.destination.column === selCoin.column + 1) {
-                if (cells[cp.destination.row][cp.destination.column] === 0) {
-                    return true;
-                }
-            }
-        }
-        if (cp.destination.row === selCoin.row + 2) {
-            if (cp.destination.column === selCoin.column - 2 || cp.destination.column === selCoin.column + 2) {
-                if (cells[cp.destination.row][cp.destination.column] === 0 && cells[selCoin.row + 1][selCoin.column - 1] === 2 || cells[selCoin.row + 1][selCoin.column + 1] === 2) {
-                    return true;
-                }
-            }
+        const isStepValid = d.row === sRow + 1 && (d.column === sCol - 1 || d.column === sCol + 1);
+        const isCaptureValid = d.row === sRow + 2 && (d.column === sCol - 2 || d.column === sCol + 2)
+            && (cells[sRow + 1][sCol - 1] === 2 || cells[sRow + 1][sCol + 1] === 2);
+
+        if ((isStepValid || isCaptureValid) && isCellEmpty) {
+            return true;
         }
     }
 
     if (cp.player === 2) {
-        if (cp.destination.row === selCoin.row - 1) {
-            if (cp.destination.column === selCoin.column - 1 || cp.destination.column === selCoin.column + 1) {
-                if (cells[cp.destination.row][cp.destination.column] === 0) {
-                    return true;
-                }
-            }
-        }
-        if (cp.destination.row === selCoin.row - 2) {
-            if (cp.destination.column === selCoin.column - 2 || cp.destination.column === selCoin.column + 2) {
-                if (cells[cp.destination.row][cp.destination.column] === 0 && cells[selCoin.row - 1][selCoin.column - 1] === 1 || cells[selCoin.row - 1][selCoin.column + 1] === 1) {
-                    return true;
-                }
-            }
+        const isStepValid = d.row === sRow - 1 && (d.column === sCol - 1 || d.column === sCol + 1);
+        const isCaptureValid = d.row === sRow - 2 && (d.column === sCol - 2 || d.column === sCol + 2)
+            && (cells[sRow - 1][sCol - 1] === 1 || cells[sRow - 1][sCol + 1] === 1);
+
+        if ((isStepValid || isCaptureValid) && isCellEmpty) {
+            return true;
         }
     }
 
@@ -68,57 +65,83 @@ const resetSelectedCoin = (selectedCoin) => {
     return selectedCoin;
 }
 
-const changeCoinPosition = (cp, { cells, selectedCoin }) => {
+const changeCoinPosition = (cp, cells) => {
     cells[cp.destination.row][cp.destination.column] = cp.player;
-    cells[selectedCoin.row][selectedCoin.column] = 0;
-
-    if (cp.destination.row - selectedCoin.row === 2) {
-        cells[selectedCoin.row + 1][(cp.destination.column + selectedCoin.column) / 2] = 0
-    }
-    if (cp.destination.row - selectedCoin.row === -2) {
-        cells[selectedCoin.row - 1][(cp.destination.column + selectedCoin.column) / 2] = 0
-    }
+    cells[cp.selectedCoin.row][cp.selectedCoin.column] = 0;
 
     return cells;
 }
-
 
 const changeSelectionStatus = (board, cp) => {
     const { row, column } = g.toBoardCoords(r.GetMousePosition(), board);
 
     if (board.cells[row][column] === cp.player) {
-        board.selectedCoin.row = row;
-        board.selectedCoin.column = column;
-        board.selectedCoin.isSelected = true;
+        cp.selectedCoin.row = row;
+        cp.selectedCoin.column = column;
+        cp.selectedCoin.isSelected = true;
     }
 }
 
-const hasDestinationSelected = (isCoinSeleted) =>
-    isCoinSeleted && r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)
+const removeCoin = (cp, cells) => {
+    const row = (cp.selectedCoin.row + cp.destination.row) / 2;
+    const column = (cp.selectedCoin.column + cp.destination.column) / 2;
+
+    cells[row][column] = 0;
+}
+
+const hasCaptured = (cp) => {
+    const rowDifference = cp.destination.row - cp.selectedCoin.row;
+
+    if (rowDifference === 2 || rowDifference === -2) {
+        return true;
+    }
+
+    return false;
+}
+
+const hasDestinationSelected = (isCoinSeleted) => {
+    return isCoinSeleted && r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT);
+}
+
+const updateDestination = (destination, board) => {
+    const destCoords = g.toBoardCoords(r.GetMousePosition(), board);
+    destination.row = destCoords.row;
+    destination.column = destCoords.column;
+}
+
+const updateGameStatus = (currentPlayer, board) => {
+    const { selectedCoin } = currentPlayer;
+
+    changeCoinPosition(currentPlayer, board.cells);
+    currentPlayer.didCapture = hasCaptured(currentPlayer);
+
+    if (currentPlayer.didCapture) {
+        removeCoin(currentPlayer, board.cells);
+        currentPlayer.player = currentPlayer.player === 1 ? 2 : 1;
+    }
+
+    resetSelectedCoin(selectedCoin);
+    currentPlayer.player = currentPlayer.player === 1 ? 2 : 1;
+
+}
 
 const update = (world) => {
-    const { board, currentPlayer, } = world;
+    const { board, currentPlayer, } = world.game;
+    const { destination } = currentPlayer;
+    const { selectedCoin } = currentPlayer;
 
     if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
         changeSelectionStatus(board, currentPlayer);
     }
 
-    if (hasDestinationSelected(board.selectedCoin.isSelected)) {
-        currentPlayer.destination = g.toBoardCoords(r.GetMousePosition(), board);
-        currentPlayer.isMoveValid = isdestinationValid(board.cells, board.selectedCoin, currentPlayer);
+    if (hasDestinationSelected(selectedCoin.isSelected)) {
+        updateDestination(destination, board);
+        const isMoveValid = isdestinationValid(board.cells, currentPlayer);
 
-        if (currentPlayer.isMoveValid) {
-            changeCoinPosition(currentPlayer, board);
-
-            resetSelectedCoin(board.selectedCoin);
-            currentPlayer.player = currentPlayer.player === 1 ? 2 : 1;
+        if (isMoveValid) {
+            updateGameStatus(currentPlayer, board, selectedCoin, destination);
         }
     }
-}
-
-const drawTurns = (cp) => {
-    const text = cp.player === 1 ? 'TURN: PLAYER 1' : 'TURN: PLAYER 2'
-    r.DrawText(text, 270, 50, 30, r.BLACK)
 }
 
 const spotSelectedCoin = ({ x: boardX, y: boardY, cellSize }, selectedCoin) => {
@@ -128,16 +151,29 @@ const spotSelectedCoin = ({ x: boardX, y: boardY, cellSize }, selectedCoin) => {
     r.DrawCircleLines(x, y, 35, r.RED)
 }
 
+const drawTurns = (cp) => {
+    const text = cp.player === 1 ? 'PLAYER 1' : 'PLAYER 2'
+    const color = cp.player === 1 ? r.BLUE : r.RED;
+    r.DrawText("TURN: ", 270, 50, 30, r.BLACK)
+    r.DrawText(text, 380, 50, 30, color)
+}
+
+const drawPlayerNames = () => {
+    r.DrawText('Player 1', 100, 70, 20, r.BLUE);
+    r.DrawText('Player 2', 100, 670, 20, r.RED);
+}
+
 const draw = (world) => {
-    const { board } = world;
+    const { board, currentPlayer } = world.game;
     r.BeginDrawing();
     r.ClearBackground(r.WHITE);
 
     b.draw(board);
-    drawTurns(world.currentPlayer);
+    drawTurns(currentPlayer);
+    drawPlayerNames()
 
-    if (board.selectedCoin.isSelected)
-        spotSelectedCoin(board, board.selectedCoin);
+    if (currentPlayer.selectedCoin.isSelected)
+        spotSelectedCoin(board, currentPlayer.selectedCoin);
 
     r.EndDrawing();
 
@@ -158,6 +194,10 @@ module.exports = {
     draw,
     teardown,
 };
+
+
+
+
 
 
 
