@@ -1,4 +1,4 @@
-const sketch = require("./sketch");
+const sketch = require("./game");
 
 
 const loop = (world) => {
